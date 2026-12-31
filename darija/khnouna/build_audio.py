@@ -1,11 +1,12 @@
 """Voice cleanup, word timing, original music + SFX, final mix. Outputs audio.wav and timing.json."""
 import json, subprocess, difflib, re, numpy as np, soundfile as sf
 from scipy import signal
-SR=48000; DUR=45.0; rng=np.random.default_rng(3)
+SR=48000; rng=np.random.default_rng(3)
 LINES=json.load(open('assets/lines.json'))
-STARTS=[0.55,7.75,16.0,24.6,34.4]          # voice start of each line
-SCENES=[0.0,7.5,15.7,24.3,34.0]            # scene cuts
-
+# timeline the drawings were animated on; scene.js maps real time onto it
+ART={'dur':45.0,'scenes':[0.0,7.5,15.7,24.3,34.0],
+     'spans':[[0.55,6.16],[7.75,13.26],[16.0,22.29],[24.6,30.84],[34.4,41.11]]}
+LEAD,GAP,TAIL=0.35,0.35,2.6
 def load(p):
     a,sr=sf.read(p,dtype='float64')
     if a.ndim>1:a=a.mean(1)
@@ -52,17 +53,45 @@ def align(script,asr):
             r[2]=next((x[1] for x in res[i+1:] if x[1] is not None),r[1]+0.3)
     return res
 
-voice=np.zeros(int(SR*DUR)); words=[]; spans=[]
+# split the single recording into the five sentences at the quietest point near each boundary
+rec=load('assets/voz.wav'); asr=json.load(open('assets/voz.words.json'))
+allw=align(' '.join(LINES),asr)
+counts=np.cumsum([0]+[len(l.split()) for l in LINES])
+rms=lambda t: np.sqrt(np.mean(rec[int(t*SR):int((t+0.03)*SR)]**2))
+cuts=[0.0]
+for k in counts[1:-1]:
+    mid=(allw[k-1][2]+allw[k][1])/2
+    cuts.append(min(np.arange(mid-0.2,mid+0.2,0.005),key=rms)+0.015)
+cuts.append(len(rec)/SR)
+
+parts=[]
 for i,line in enumerate(LINES):
-    a=load(f'assets/voz_{i}.wav'); asr=json.load(open(f'assets/voz_{i}.words.json'))
-    a,al=tighten(a,align(line,asr))
+    c0,c1=cuts[i],cuts[i+1]
+    w=[(x,max(s-c0,0),min(e,c1)-c0) for x,s,e in asr if c0<=(s+e)/2<c1]
+    seg=rec[int(c0*SR):int(c1*SR)].copy(); f=int(0.008*SR)
+    seg[:f]*=np.linspace(0,1,f); seg[-f:]*=np.linspace(1,0,f)
+    a,al=tighten(seg,align(line,w))
     a*=0.11/np.sqrt(np.mean(a[np.abs(a)>0.01]**2))
-    s=int(STARTS[i]*SR); voice[s:s+len(a)]+=a
-    spans.append([STARTS[i],STARTS[i]+len(a)/SR])
-    words.append([[w,round(STARTS[i]+b,3),round(STARTS[i]+e,3)] for w,b,e in al])
-    assert i==4 or STARTS[i]+len(a)/SR < SCENES[i+1]+0.1, (i,len(a)/SR)
-    print(i,round(spans[-1][0],2),round(spans[-1][1],2))
-assert spans[-1][1]<DUR-0.6
+    parts.append((a,al))
+
+spans=[];SCENES=[0.0];t=LEAD
+for i,(a,al) in enumerate(parts):
+    spans.append([t,t+len(a)/SR]); t+=len(a)/SR
+    if i<4: SCENES.append(t+GAP/2); t+=GAP
+DUR=round((t+TAIL)*30)/30
+voice=np.zeros(int(SR*DUR)); words=[]
+for i,(a,al) in enumerate(parts):
+    st=spans[i][0]; s=int(st*SR); voice[s:s+len(a)]+=a
+    words.append([[w,round(st+b,3),round(st+e,3)] for w,b,e in al])
+    print(i,round(spans[i][0],2),round(spans[i][1],2))
+print('dur',DUR)
+
+def anchors(scenes,spans,dur):
+    p=[]
+    for c,(a,b) in zip(scenes,spans): p+=[c,a,b]
+    return p+[dur]
+AN=anchors(SCENES,spans,DUR); AA=anchors(ART['scenes'],ART['spans'],ART['dur'])
+real=lambda t: float(np.interp(t,AA,AN))   # art seconds -> video seconds
 
 # ---------- synth ----------
 def t_(d): return np.arange(int(d*SR))/SR
@@ -73,7 +102,7 @@ def bp(x,lo,hi): return signal.sosfilt(signal.butter(2,[lo,hi],'bandpass',fs=SR,
 def sweep(f0,f1,d):
     f=np.linspace(f0,f1,int(d*SR));return np.sin(2*np.pi*np.cumsum(f)/SR)
 def put(buf,x,t,g=1.0):
-    s=int(t*SR);n=min(len(x),len(buf)-s)
+    s=int((real(t) if buf is globals().get('sfx') else t)*SR);n=min(len(x),len(buf)-s)
     if n>0: buf[s:s+n]+=x[:n]*g
 
 # music: playful plucks + darbuka, D hijaz-ish, 112 bpm (written for this video)
@@ -117,15 +146,15 @@ def ding(): l=t_(0.9);return (np.sin(2*np.pi*1318*l)+0.5*np.sin(2*np.pi*1976*l))
 put(sfx,wind(3.2),0.0,0.5)
 put(sfx,boing(),3.0,0.35)
 for t in (5.2,6.2): put(sfx,drip(),t,0.4)
-for t in SCENES[1:]: put(sfx,whoosh(),t-0.2,0.45)
+for t in ART['scenes'][1:]: put(sfx,whoosh(),t-0.25,0.45)
 put(sfx,wind(2.0),9.6,0.25)
 for t in (13.0,14.4): put(sfx,pop(),t,0.3)
 for t in (17.0,19.0,21.0): put(sfx,clank(),t,0.18)
 put(sfx,boing(),22.9,0.25)
 put(sfx,wind(2.5),25.0,0.3)
 for t in (29.0,30.1,31.3,32.6): put(sfx,drip(),t,0.4)
-put(sfx,honk(),min(spans[4][1]+0.25,DUR-1.0),0.5)
-put(sfx,ding(),spans[4][1]-0.9,0.2)
+put(sfx,honk(),ART['spans'][4][1]+0.25,0.5)
+put(sfx,ding(),ART['spans'][4][1]-0.9,0.2)
 
 # duck music under speech, lift it in the gaps
 talk=np.zeros_like(voice)
@@ -138,4 +167,4 @@ mix=voice+music+sfx*0.5
 sf.write('premix.wav',mix,SR)
 subprocess.run(['ffmpeg','-v','error','-y','-i','premix.wav','-af','loudnorm=I=-14:TP=-1.5:LRA=11','-ar',str(SR),'audio.wav'],check=True)
 import os; os.remove('premix.wav')
-json.dump({'dur':DUR,'scenes':SCENES,'spans':spans,'words':words},open('timing.json','w'),ensure_ascii=False,indent=1)
+json.dump({'art':ART,'anchors':[AA,AN],'dur':DUR,'scenes':SCENES,'spans':spans,'words':words},open('timing.json','w'),ensure_ascii=False,indent=1)

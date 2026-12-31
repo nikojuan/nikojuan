@@ -209,7 +209,7 @@ function flow(t, color, a, dir = 1, n = 16) {
 const warmth = k => k < 0.3 ? '#BFE8FF' : k < 0.55 ? '#FFE066' : '#FF6A1F';
 
 function s2(t) {
-  const u = t - TIMING.scenes[1];
+  const u = t - TIMING.art.scenes[1];
   lab('#2B3A67', '#141B36', t);
   const z = 1 + 0.05 * ease(u / 8);
   save(() => {
@@ -218,10 +218,10 @@ function s2(t) {
     flow(t, warmth, ease(prog(u, 0.3, 0.6)));
     if (u < 4) { cloud(150, 800 + Math.sin(t * 4) * 10, 0.9, '#D9F2FF'); text('❄', 140, 800, 80, C.waterD, 'sans-serif'); text('❄', 215, 815, 46, C.waterD, 'sans-serif'); }
   });
-  card('داخل المناخر', 540, 260, 70, t, TIMING.scenes[1] + 0.2, C.ink, C.snow);
-  card('هوا بارد وناشف', 235, 640, 60, t, TIMING.scenes[1] + 1.3);
-  card('سخون ومرطّب', 640, 1010, 60, t, TIMING.scenes[1] + 5.5);
-  card('للرية', 660, 1450, 60, t, TIMING.scenes[1] + 6.9);
+  card('داخل المناخر', 540, 260, 70, t, TIMING.art.scenes[1] + 0.2, C.ink, C.snow);
+  card('هوا بارد وناشف', 235, 640, 60, t, TIMING.art.scenes[1] + 1.3);
+  card('سخون ومرطّب', 640, 1010, 60, t, TIMING.art.scenes[1] + 5.5);
+  card('للرية', 660, 1450, 60, t, TIMING.art.scenes[1] + 6.9);
 }
 
 /* ---------- scene 3: gland factory ---------- */
@@ -239,14 +239,14 @@ function worker(px, py, s, t, ph, speed) {
   });
 }
 function s3(t) {
-  const u = t - TIMING.scenes[2], rate = ease(prog(u, 3.0, 1.0)), sp = 6 + rate * 12;
+  const u = t - TIMING.art.scenes[2], rate = ease(prog(u, 3.0, 1.0)), sp = 6 + rate * 12;
   lab('#F7A8B4', '#B94C6B', t);
   const shake = rate > 0.9 && u > 6.5 ? Math.sin(t * 60) * 5 : 0;
   save(() => {
     x.translate(shake, 0);
     rr(60, 400, 960, 1150, 40, '#FDE3DA', C.ink, 9);
     for (let i = 0; i < 6; i++) el(130 + i * 165, 400, 90, 40, C.pinkD, C.ink);
-    card('معمل المخاط', 510, 285, 84, t, TIMING.scenes[2] + 0.15, C.ink, C.snow);
+    card('معمل المخاط', 510, 285, 84, t, TIMING.art.scenes[2] + 0.15, C.ink, C.snow);
     // tank + gauge
     rr(360, 500, 300, 300, 40, '#fff', C.ink, 8);
     const lvl = 0.2 + 0.7 * ease(prog(u, 1.5, 6));
@@ -266,13 +266,13 @@ function s3(t) {
     }
     worker(230, 1330, 1.05, t, 0, sp); worker(510, 1360, 1.15, t, 2, sp); worker(800, 1330, 1.05, t, 4, sp);
   });
-  if (u > 3.0 && u < 6) card('زيدو الخدمة!', 760, 940, 62, t, TIMING.scenes[2] + 3.0, C.butter);
-  if (u > 6) card('حماية + ترطيب', 640, 940, 66, t, TIMING.scenes[2] + 6, C.mint);
+  if (u > 3.0 && u < 6) card('زيدو الخدمة!', 760, 940, 62, t, TIMING.art.scenes[2] + 3.0, C.butter);
+  if (u > 6) card('حماية + ترطيب', 640, 940, 66, t, TIMING.art.scenes[2] + 6, C.mint);
 }
 
 /* ---------- scene 4: condensation ---------- */
 function s4(t) {
-  const u = t - TIMING.scenes[3];
+  const u = t - TIMING.art.scenes[3];
   lab('#1F4E79', '#0E223D', t);
   for (let i = 0; i < 24; i++) text('❄', rnd(i + 50) * W + Math.sin(t + i) * 30, (rnd(i + 70) * H + t * (60 + rnd(i) * 80)) % H, 24 + rnd(i) * 34, 'rgba(255,255,255,.55)', 'sans-serif');
   const zoom = 1 + 0.12 * ease(prog(u, 5.0, 0.2));
@@ -286,25 +286,25 @@ function s4(t) {
     for (let i = 0; i < n; i++) drop(270 + rnd(i + 5) * 190, 815 + rnd(i + 15) * 55 - (i % 3) * 14, 0.5 + rnd(i) * 0.25);
     if (u > 5) { const k = ((u - 5) * 0.8) % 1; drop(255, 900 + k * k * 500, 1.1); }
   });
-  card('بخار سخون', 740, 1010, 62, t, TIMING.scenes[3] + 1.0);
-  card('+ برد', 190, 620, 68, t, TIMING.scenes[3] + 3.3, C.water);
-  card('= قطيرات ما', 540, 300, 80, t, TIMING.scenes[3] + 5.4, C.ink, C.snow);
+  card('بخار سخون', 740, 1010, 62, t, TIMING.art.scenes[3] + 1.0);
+  card('+ برد', 190, 620, 68, t, TIMING.art.scenes[3] + 3.3, C.water);
+  card('= قطيرات ما', 540, 300, 80, t, TIMING.art.scenes[3] + 5.4, C.ink, C.snow);
 }
 
 /* ---------- scene 5 ---------- */
 function s5(t) {
-  const u = t - TIMING.scenes[4], end = TIMING.spans[4][1];
-  const blowAt = Math.min(end + 0.25, TIMING.dur - 1.0);
+  const u = t - TIMING.art.scenes[4], end = TIMING.art.spans[4][1];
+  const blowAt = Math.min(end + 0.25, TIMING.art.dur - 1.0);
   const walking = u > 3.2 && t < blowAt - 0.15, blow = t >= blowAt && t < blowAt + 0.8;
-  street(t, walking ? (u - 3.2) * 190 : t >= blowAt - 0.15 ? (blowAt - 0.15 - TIMING.scenes[4] - 3.2) * 190 : 0);
+  street(t, walking ? (u - 3.2) * 190 : t >= blowAt - 0.15 ? (blowAt - 0.15 - TIMING.art.scenes[4] - 3.2) * 190 : 0);
   const wipe = ease(prog(u, 1.2, 0.5)), away = ease(prog(u, 2.7, 0.4));
   const tx = lerp(lerp(-175, 0, wipe), -175, away), ty = lerp(lerp(430, 75, wipe), 430, away);
   const tis = blow ? [Math.sin(t * 60) * 5, 75] : [tx, ty];
   const happy = u > 3.0 && !blow;
   hero(520, 840, 1.05, { t, tissue: tis, mood: blow || (u > 1.3 && u < 2.7) ? 'blow' : happy ? 'happy' : 'calm', red: blow ? 1 : 0.6, snot: 1 - wipe, walk: walking });
-  if (u < 3) card('مسحة وحدة…', 740, 520, 66, t, TIMING.scenes[4] + 1.4);
-  if (u > 1.0 && u < 6.6) card('ماشي ضروري مريض', 500, 260, 84, t, TIMING.scenes[4] + 1.0, C.ink, C.snow);
-  if (u >= 6.6) card('حتى الخنونة عندها دور!', 500, 260, 80, t, TIMING.scenes[4] + 6.6, C.ink, C.snow);
+  if (u < 3) card('مسحة وحدة…', 740, 520, 66, t, TIMING.art.scenes[4] + 1.4);
+  if (u > 1.0 && u < 6.6) card('ماشي ضروري مريض', 500, 260, 84, t, TIMING.art.scenes[4] + 1.0, C.ink, C.snow);
+  if (u >= 6.6) card('حتى الخنونة عندها دور!', 500, 260, 80, t, TIMING.art.scenes[4] + 6.6, C.ink, C.snow);
   if (blow) { card('تررررم!', 800, 620, 100, t, blowAt, C.butter); gust(t, 0.6); }
 }
 
@@ -351,15 +351,22 @@ function captions(t) {
   });
 }
 
+// drawings live on the 45 s "art" timeline; captions and cuts follow the real voice
+function toArt(t) {
+  const [A, N] = TIMING.anchors;
+  let i = 0; while (i < N.length - 2 && t >= N[i + 1]) i++;
+  return lerp(A[i], A[i + 1], (t - N[i]) / (N[i + 1] - N[i]));
+}
 function render(t) {
   x.clearRect(0, 0, W, H);
   const S = TIMING.scenes, i = S.filter(s => t >= s).length - 1, fn = [s1, s2, s3, s4, s5][i];
   // whip: ~7 frames of horizontal slide around each section change
   const near = S.slice(1).find(s => Math.abs(t - s) < 0.12);
-  if (near === undefined) fn(t);
+  const u = toArt(t);
+  if (near === undefined) fn(u);
   else {
     const d = (t - near) / 0.12, off = d < 0 ? -W * (d + 1) ** 3 : W * (1 - d) ** 3;
-    for (let k = 0; k < 4; k++) save(() => { x.globalAlpha = k ? 0.3 : 1; x.translate(off + k * 45 * (d < 0 ? 1 : -1), 0); fn(t); });
+    for (let k = 0; k < 4; k++) save(() => { x.globalAlpha = k ? 0.3 : 1; x.translate(off + k * 45 * (d < 0 ? 1 : -1), 0); fn(u); });
   }
   captions(t);
 }
